@@ -9,10 +9,6 @@ public class LibrarySystemContext : DbContext
     {
     }
 
-    public LibrarySystemContext()
-    {
-    }
-
     public DbSet<Book> Books { get; set; }
     public DbSet<Publisher> Publishers { get; set; }
     
@@ -33,6 +29,8 @@ public class LibrarySystemContext : DbContext
             entity.Property(x => x.AuthorName).IsRequired().HasMaxLength(100);
             entity.HasIndex(x => x.Isbn).IsUnique();
             entity.Property(x => x.Price).HasPrecision(18, 2);
+            
+            entity.HasOne(x => x.Publisher).WithMany(x => x.Books).HasForeignKey(x => x.PublisherId).OnDelete(DeleteBehavior.Cascade);
         });
         
         base.OnModelCreating(modelBuilder);

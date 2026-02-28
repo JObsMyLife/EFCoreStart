@@ -10,42 +10,46 @@ public class Program
     public static void Main(string[] args)
     {
         DesignTimeDbContextFactory dbContextFactory = new DesignTimeDbContextFactory();
-        var context = dbContextFactory.CreateDbContext();
+
+        var context = dbContextFactory.CreateDbContext(args);
+        context.Database.Migrate();
 
         CreateBaseData(context);
+        context.SaveChanges();
 
         ShowMenu(context);
-
-        context.Database.Migrate();
-        context.SaveChangesAsync();
     }
 
     private static void ShowMenu(LibrarySystemContext librarySystemContext)
     {
-        Console.WriteLine("1 - Показать все книги\n2 - Добавить новую книгу\n3 - Показать все издательства\n0 - Выход\n");
-        Console.Write("Выберите пункт меню: ");
-        var target = Console.ReadLine();
-        if (!string.IsNullOrEmpty(target))
+        while (true)
         {
-            switch (target)
+            Console.WriteLine("1 - Показать все книги\n2 - Добавить новую книгу\n3 - Показать все издательства\n0 - Выход\n");
+            Console.Write("Выберите пункт меню: ");
+            var input = Console.ReadLine();
+
+            if (!string.IsNullOrEmpty(input))
             {
-                case "1":
-                    ShowAllBooks(librarySystemContext);
-                    break;
-                case "2":
-                    AddNewBook(librarySystemContext);
-                    break;
-                case "3":
-                    ShowAllPublishers(librarySystemContext);
-                    break;
-                case "0":
-                    return;
-                default:
-                    Console.WriteLine("Выберите пункт из списка меню...");
-                    ShowMenu(librarySystemContext);
-                    break;
+                switch (input)
+                {
+                    case "1":
+                        ShowAllBooks(librarySystemContext);
+                        break;
+                    case "2":
+                        AddNewBook(librarySystemContext);
+                        break;
+                    case "3":
+                        ShowAllPublishers(librarySystemContext);
+                        break;
+                    case "0":
+                        return;
+                    default:
+                        Console.WriteLine("Выберите пункт из списка меню...");
+                        break;
+                }
             }
         }
+        
     }
 
     private static void ShowAllPublishers(LibrarySystemContext librarySystemContext)
@@ -58,7 +62,6 @@ public class Program
         }
 
         Console.WriteLine();
-        ShowMenu(librarySystemContext);
     }
 
     private static void AddNewBook(LibrarySystemContext librarySystemContext)
@@ -77,81 +80,84 @@ public class Program
 
         if (!string.IsNullOrEmpty(id))
         {
-            if (librarySystemContext.Publishers.FirstOrDefault(x => x.Id.ToString().ToLower() == id.ToLower()) is Publisher publisher)
+            if (Guid.TryParse(id, out Guid publisherId))
             {
-                var nameAuthor = string.Empty;
-                var title = string.Empty;
-                var price = string.Empty;
-                var isbn = string.Empty;
-
-                Console.Write($"Введите имя Автора: ");
-                nameAuthor = Console.ReadLine();
-                Console.WriteLine();
-
-                Console.Write("Введите название произведения: ");
-                title = Console.ReadLine();
-                Console.WriteLine();
-
-                Console.Write("Введите стоимость книги: ");
-                price = Console.ReadLine();
-                Console.WriteLine();
-
-                while(!decimal.TryParse(price, NumberStyles.Number, CultureInfo.CurrentCulture, out var checkPrice))
+                var publisher = librarySystemContext.Publishers.Find(publisherId);
+                if (publisher != null)
                 {
-                    Console.WriteLine("Вы ввели не число!");
+                    var nameAuthor = string.Empty;
+                    var title = string.Empty;
+                    var price = string.Empty;
+                    var isbn = string.Empty;
+
+                    Console.Write($"Введите имя Автора: ");
+                    nameAuthor = Console.ReadLine();
+                    Console.WriteLine();
+
+                    Console.Write("Введите название произведения: ");
+                    title = Console.ReadLine();
+                    Console.WriteLine();
+
                     Console.Write("Введите стоимость книги: ");
                     price = Console.ReadLine();
                     Console.WriteLine();
-                }
 
-                
-                Console.Write("Введите isbn: ");
-                isbn = Console.ReadLine();
-                Console.WriteLine();
+                    decimal validPrice;
+                    while (!decimal.TryParse(price, NumberStyles.Number, CultureInfo.CurrentCulture, out validPrice))
+                    {
+                        Console.WriteLine("Вы ввели не число!");
+                        Console.Write("Введите стоимость книги: ");
+                        price = Console.ReadLine();
+                        Console.WriteLine();
+                    }
 
-                while(librarySystemContext.Books.FirstOrDefault(x => x.Isbn == isbn) != null)
-                {
-                    Console.WriteLine("Isbn должен быть уникальным!");
+
                     Console.Write("Введите isbn: ");
                     isbn = Console.ReadLine();
                     Console.WriteLine();
+
+                    while (librarySystemContext.Books.FirstOrDefault(x => x.Isbn == isbn) != null)
+                    {
+                        Console.WriteLine("Isbn должен быть уникальным!");
+                        Console.Write("Введите isbn: ");
+                        isbn = Console.ReadLine();
+                        Console.WriteLine();
+                    }
+
+                    var book = new Book
+                    {
+                        AuthorName = nameAuthor,
+                        Id = Guid.NewGuid(),
+                        Price = validPrice,
+                        Title = title,
+                        Publisher = publisher,
+                        Isbn = isbn
+                    };
+
+                    librarySystemContext.Books.Add(book);
+                    librarySystemContext.SaveChanges();
+
+                    Console.WriteLine("Книга успешно добавлена!\n");
                 }
-
-                var book = new Book
+                else
                 {
-                    AuthorName = nameAuthor,
-                    Id = Guid.NewGuid(),
-                    Price = decimal.Parse(price),
-                    Title = title,
-                    Publisher = publisher,
-                    Isbn = isbn
-                };
-
-                librarySystemContext.Books.Add(book);
-                librarySystemContext.SaveChanges();
-
-                Console.WriteLine("Книга успешно добавлена!\n");
+                    Console.WriteLine("Издателсьвто не найдено");
+                }
+            }
                 
-                ShowMenu(librarySystemContext);
-            }
-            else
-            {
-                Console.WriteLine("Издателсьвто не найдено");
-                ShowMenu(librarySystemContext);
-            }
         }
 
     }
 
     private static void ShowAllBooks(LibrarySystemContext librarySystemContext)
     {
-        foreach (var book in librarySystemContext.Books)
+        var books = librarySystemContext.Books.Include(b => b.Publisher).ToList();
+
+        foreach (var book in books)
         {
             Console.WriteLine($"Книга [{book.Title}] (автор: [{book.AuthorName}]) - [{book.Price}] руб., издательство:[{book.Publisher.Name}]");
         }
         Console.WriteLine();
-
-        ShowMenu(librarySystemContext);
     }
 
     private static void CreateBaseData(LibrarySystemContext context)
@@ -172,10 +178,18 @@ public class Program
             Id = Guid.NewGuid()
         };
 
-        if (!context.Publishers.Contains(firstPublisher) && context.Publishers.Contains(secondPublisher))
+        if (!context.Publishers.Any(x => x.Name == "Эксмо"))
         {
             context.Publishers.Add(firstPublisher);
+
+            context.SaveChanges();
+        }
+
+        if (!context.Publishers.Any(x => x.Name == "Азбука"))
+        {
             context.Publishers.Add(secondPublisher);
+
+            context.SaveChanges();
         }
 
         var existingPublisher = context.Publishers.FirstOrDefault(x => x.Name == "Эксмо");
@@ -202,9 +216,15 @@ public class Program
                 Publisher = existingPublisher,
             };
 
-            if (!context.Books.Contains(book1) && context.Books.Contains(book2))
+            if (!context.Books.Any(x => x.Isbn == "ISBN 323-3-12123-332-2"))
             {
                 context.Books.Add(book1);
+
+                context.SaveChanges();
+            }
+
+            if (!context.Books.Any(x => x.Isbn == "ISBN 122-4-54523-67-1"))
+            {
                 context.Books.Add(book2);
 
                 context.SaveChanges();
@@ -236,9 +256,15 @@ public class Program
                 Publisher = existingPublisher,
             };
 
-            if (!context.Books.Contains(book1) && context.Books.Contains(book2))
+            if (!context.Books.Any(x => x.Isbn == "ISBN 141-3-5445-32-2"))
             {
                 context.Books.Add(book1);
+
+                context.SaveChanges();
+            }
+
+            if (context.Books.Any(x => x.Isbn == "ISBN 632-3-67664-55-1"))
+            {
                 context.Books.Add(book2);
 
                 context.SaveChanges();

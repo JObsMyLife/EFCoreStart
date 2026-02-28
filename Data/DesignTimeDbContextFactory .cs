@@ -5,11 +5,11 @@ namespace LibrarySystem.Data;
 
 public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<LibrarySystemContext>
 {
-    public LibrarySystemContext CreateDbContext(string[] args = null)
+    public LibrarySystemContext CreateDbContext(string[] args)
     {
         var optionsBuilder = new DbContextOptionsBuilder<LibrarySystemContext>();
         optionsBuilder.UseSqlServer(
-            @"Data Sourcea= /*Your name win machine*/\;/*Your bd*/ Integrated Security= true; TrustServerCertificate= True; Initial Catalog= LibrarySystemDb;");
+            @"Data Source= ; Integrated Security= true; TrustServerCertificate= True; Initial Catalog= LibrarySystemDb;");
 
         return new LibrarySystemContext(optionsBuilder.Options);
     }
