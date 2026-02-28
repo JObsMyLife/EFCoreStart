@@ -9,7 +9,7 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<LibrarySys
     {
         var optionsBuilder = new DbContextOptionsBuilder<LibrarySystemContext>();
         optionsBuilder.UseSqlServer(
-            @"Data Source= WIN-FV6SMT2QNAT\AUTOLOT; Integrated Security= true; TrustServerCertificate= True; Initial Catalog= LibrarySystemDb;");
+            @"Data Sourcea= /*Your name win machine*/\;/*Your bd*/ Integrated Security= true; TrustServerCertificate= True; Initial Catalog= LibrarySystemDb;");
 
         return new LibrarySystemContext(optionsBuilder.Options);
     }
