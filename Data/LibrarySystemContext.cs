@@ -15,14 +15,7 @@ public class LibrarySystemContext : DbContext
 
     public DbSet<Book> Books { get; set; }
     public DbSet<Publisher> Publishers { get; set; }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.UseSqlServer(
-            @"Data Source= WIN-FV6SMT2QNAT\AUTOLOT; Integrated Security= true; TrustServerCertificate= True; Initial Catalog= LibrarySystemDb;");
-        base.OnConfiguring(optionsBuilder);
-    }
-
+    
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Publisher>(entity =>
